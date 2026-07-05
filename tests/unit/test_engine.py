@@ -37,3 +37,49 @@ def test_workspace_cleans_up_on_error(tmp_path: Path):
             inner = ws.path
             raise ValueError("boom")
     assert not inner.exists()
+
+
+from books.convert.adapters.base import BaseAdapter  # noqa: E402
+from books.convert.engine import ConversionEngine  # noqa: E402
+from books.convert.graph import Edge  # noqa: E402
+from books.core.enums import Format  # noqa: E402
+
+
+class FakeAdapter(BaseAdapter):
+    name = "fake"
+    binary = "true"
+
+    def __init__(self, edges):
+        self._edges = edges
+        self.calls = []
+
+    def edges(self):
+        return self._edges
+
+    def convert(self, src, dst, edge):
+        self.calls.append((edge.src, edge.dst))
+        dst.write_bytes(src.read_bytes() + b">" + edge.dst.value.encode())
+
+
+def test_engine_runs_multi_hop_and_cleans_tmp(tmp_path):
+    fake = FakeAdapter([
+        Edge(Format.PDF, Format.HTML, "fake", 1),
+        Edge(Format.HTML, Format.EPUB, "fake", 1),
+    ])
+    engine = ConversionEngine(adapters=[fake], tmp_dir=tmp_path / "tmp")
+    src = tmp_path / "book.pdf"
+    src.write_bytes(b"%PDF-1.7\n")
+    out = engine.convert(src, Format.EPUB, output_dir=tmp_path / "out")
+
+    assert out == tmp_path / "out" / "book.epub"
+    assert out.exists()
+    assert fake.calls == [(Format.PDF, Format.HTML), (Format.HTML, Format.EPUB)]
+    assert list((tmp_path / "tmp").iterdir()) == []  # workspace удалён
+
+
+def test_engine_same_format_just_copies(tmp_path):
+    engine = ConversionEngine(adapters=[], tmp_dir=tmp_path / "tmp")
+    src = tmp_path / "book.pdf"
+    src.write_bytes(b"%PDF-1.7\n")
+    out = engine.convert(src, Format.PDF, output_dir=tmp_path / "out")
+    assert out.read_bytes() == src.read_bytes()
