@@ -14,7 +14,7 @@ def test_run_tool_captures_output():
 
 
 def test_run_tool_raises_on_nonzero():
-    with pytest.raises(ExternalToolError, match="код 1"):
+    with pytest.raises(ExternalToolError, match="кодом 1"):
         run_tool(["sh", "-c", "echo boom >&2; exit 1"])
 
 
