@@ -35,3 +35,20 @@ def test_no_route_raises():
 def test_same_format_is_empty_route():
     g = build_graph(EDGES)
     assert find_route(g, Format.DOC, Format.DOC) == []
+
+
+def test_all_90_pairs_reachable():
+    from books.convert.adapters import ALL_ADAPTERS
+
+    edges = [e for a in ALL_ADAPTERS if a.name != "docling" for e in a.edges()]
+    g = build_graph(edges)
+    unreachable = []
+    for src in Format:
+        for dst in Format:
+            if src == dst:
+                continue
+            try:
+                find_route(g, src, dst)
+            except RouteNotFoundError:
+                unreachable.append(f"{src.value}→{dst.value}")
+    assert unreachable == [], f"Недостижимые пары: {unreachable}"
