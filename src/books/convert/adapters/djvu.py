@@ -6,24 +6,33 @@ from books.convert.runner import run_tool
 from books.core.enums import Format
 
 
-class DjvuAdapter(BaseAdapter):
-    """ddjvu/djvutxt (DjVuLibre) + pdf2djvu. DjVu ходит через PDF-хаб."""
+class DjvuLibreAdapter(BaseAdapter):
+    """ddjvu/djvutxt (DjVuLibre): чтение DjVu через PDF-хаб."""
 
-    name = "djvu"
+    name = "djvulibre"
     binary = "ddjvu"
 
     def edges(self) -> list[Edge]:
         return [
             Edge(Format.DJVU, Format.PDF, self.name, 2),
             Edge(Format.DJVU, Format.TXT, self.name, 2),
-            Edge(Format.PDF, Format.DJVU, self.name, 2),
         ]
 
     def convert(self, src: Path, dst: Path, edge: Edge) -> None:
-        match (edge.src, edge.dst):
-            case (Format.DJVU, Format.PDF):
-                run_tool(["ddjvu", "-format=pdf", str(src), str(dst)])
-            case (Format.DJVU, Format.TXT):
-                run_tool(["djvutxt", str(src), str(dst)])
-            case (Format.PDF, Format.DJVU):
-                run_tool(["pdf2djvu", "-o", str(dst), str(src)])
+        if edge.dst == Format.PDF:
+            run_tool(["ddjvu", "-format=pdf", str(src), str(dst)])
+        else:
+            run_tool(["djvutxt", str(src), str(dst)])
+
+
+class Pdf2DjvuAdapter(BaseAdapter):
+    """pdf2djvu: запись DjVu из PDF-хаба."""
+
+    name = "pdf2djvu"
+    binary = "pdf2djvu"
+
+    def edges(self) -> list[Edge]:
+        return [Edge(Format.PDF, Format.DJVU, self.name, 2)]
+
+    def convert(self, src: Path, dst: Path, edge: Edge) -> None:
+        run_tool(["pdf2djvu", "-o", str(dst), str(src)])
