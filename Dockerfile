@@ -12,6 +12,11 @@ COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 RUN uv sync --frozen --no-dev
 
+# calibre внутри контейнера работает под root: Chromium-песочнице нужен --no-sandbox,
+# рендеринг PDF — без дисплея
+ENV QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox" \
+    QT_QPA_PLATFORM=offscreen
+
 ENV BOOKS_DATA_DIR=/data
 VOLUME /data
 ENTRYPOINT ["uv", "run"]
