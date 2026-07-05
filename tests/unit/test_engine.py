@@ -83,3 +83,24 @@ def test_engine_same_format_just_copies(tmp_path):
     src.write_bytes(b"%PDF-1.7\n")
     out = engine.convert(src, Format.PDF, output_dir=tmp_path / "out")
     assert out.read_bytes() == src.read_bytes()
+
+
+def test_engine_persists_conversion_job(tmp_path):
+    from sqlalchemy import select
+
+    from books.core.db import session_scope
+    from books.core.enums import JobStatus
+    from books.core.models import ConversionJob
+
+    fake = FakeAdapter([Edge(Format.PDF, Format.EPUB, "fake", 1)])
+    engine = ConversionEngine(adapters=[fake], tmp_dir=tmp_path / "tmp")
+    src = tmp_path / "book.pdf"
+    src.write_bytes(b"%PDF-1.7\n")
+    engine.convert(src, Format.EPUB, output_dir=tmp_path / "out")
+
+    with session_scope() as s:
+        job = s.scalars(select(ConversionJob)).one()
+        assert job.status == JobStatus.DONE
+        assert job.route == ["fake:pdf→epub"]
+        assert job.dst_path.endswith("book.epub")
+        assert job.duration_sec is not None
