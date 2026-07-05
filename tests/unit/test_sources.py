@@ -8,7 +8,7 @@ from books.exceptions import QuotaExceededError
 
 async def test_gutenberg_parses_search(httpx_mock):
     httpx_mock.add_response(
-        url="https://gutendex.com/books?search=pride",
+        url="https://gutendex.com/books/?search=pride",
         json={"results": [{
             "id": 1342,
             "title": "Pride and Prejudice",

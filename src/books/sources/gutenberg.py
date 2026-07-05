@@ -22,8 +22,8 @@ class GutenbergSource(BaseSource):
     base_url = "https://gutendex.com"
 
     async def search(self, query: str, limit: int = 20) -> list[SearchResult]:
-        async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.get(f"{self.base_url}/books", params={"search": query})
+        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+            resp = await client.get(f"{self.base_url}/books/", params={"search": query})
             resp.raise_for_status()
         results = []
         for item in resp.json()["results"][:limit]:
